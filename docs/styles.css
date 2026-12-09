@@ -257,3 +257,41 @@ input[type=email], input[type=number], input[type=datetime-local], .lines-tbl se
 .gt-actions { display: flex; gap: 8px; }
 .gt-actions[hidden] { display: none; }
 .pk-panel td.pk-sweep { padding-left: 2px; font-size: 1rem; line-height: 1; }
+
+/* ---------- Phone: iPhone-style bottom tab bar + account menu ---------- */
+:root { --tab-off: #6b766f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --tab-off: #8a958f; } }
+:root[data-theme="night"] { --tab-off: #8a958f; }
+:root[data-theme="field"] { --tab-off: #e4f2e8; }
+.tab-ic, .tab-short, .acct-btn { display: none; }
+.tab[hidden] { display: none !important; }
+.acct-panel { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+@media (max-width: 700px) {
+  .wrap { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; gap: 0;
+    overflow: visible; touch-action: manipulation; background: var(--surface); border-top: 1px solid var(--line); border-bottom: 0;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+  .tab { flex: 1 1 0; min-width: 0; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    padding: 2px 0; border-bottom: 0; color: var(--tab-off); font: 500 .7rem/1.1 var(--f-body); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .tab[aria-selected="true"], :root[data-theme="field"] .tab[aria-selected="true"] { color: var(--accent); font-weight: 600; border-bottom: 0; }
+  .tab-ic { display: block; width: 26px; height: 26px; }
+  .tab-long { display: none; }
+  .tab-short { display: inline; }
+
+  .top { align-items: center; flex-wrap: nowrap; }
+  .top-right { position: relative; flex-wrap: nowrap; gap: 8px; flex-direction: row-reverse; }
+  .acct-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; height: 40px; padding: 0 12px;
+    border-radius: 20px; border: 0; background: var(--accent); color: var(--surface); font: 700 .8rem var(--f-body); white-space: nowrap; flex: none; cursor: pointer; }
+  :root[data-theme="field"] .acct-btn { color: #17361f; }
+  .acct-btn .acct-ic { width: 20px; height: 20px; }
+  .acct-btn.has-code .acct-ic { display: none; }
+  .acct-panel { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 45; min-width: 220px;
+    flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  .acct-panel.open { display: flex; }
+  .acct-panel .account { justify-content: space-between; }
+  .acct-panel .theme-pick { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .acct-panel .theme-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; font: 500 .72rem var(--f-data); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+}

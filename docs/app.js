@@ -522,7 +522,33 @@
   }
   window.POOL.showTab = (name) => { showTab(name); history.replaceState(null, '', '#' + name); };
   window.POOL.reload = (quiet) => loadSeason(quiet);
-  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { showTab(b.dataset.tab); history.replaceState(null, '', '#' + b.dataset.tab); }));
+  const phone = window.matchMedia('(max-width: 700px)');
+  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
+    const same = state.tab === b.dataset.tab;
+    showTab(b.dataset.tab); history.replaceState(null, '', '#' + b.dataset.tab);
+    if (phone.matches && !same) window.scrollTo(0, 0);   // like an iPhone app: a new tab opens at its top
+  }));
+
+  // ---------- phone: account menu (sign in/out + look) behind one button ----------
+  const acctBtn = $('acct-btn'), acctPanel = $('acct-panel');
+  if (acctBtn && acctPanel) {
+    const setOpen = (open) => { acctPanel.classList.toggle('open', open); acctBtn.setAttribute('aria-expanded', String(open)); };
+    acctBtn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(!acctPanel.classList.contains('open')); });
+    document.addEventListener('click', (e) => { if (!acctPanel.contains(e.target) && e.target !== acctBtn) setOpen(false); });
+    acctPanel.addEventListener('click', (e) => { if (e.target.closest('button')) setOpen(false); });
+    // Show the signed-in player's code on the button; a person icon when signed out.
+    const label = () => {
+      const who = document.querySelector('#account .who');
+      const code = who ? who.textContent.replace(/^●\s*/, '').trim() : '';
+      const short = code && code.length <= 8 && !code.includes('@') ? code : '';
+      acctBtn.classList.toggle('has-code', !!short);
+      acctBtn.querySelector('.acct-code')?.remove();
+      if (short) { const sp = document.createElement('span'); sp.className = 'acct-code'; sp.textContent = short; acctBtn.prepend(sp); }
+      $('acct-btn-label').textContent = (short ? short + ': ' : '') + 'Account and look';
+    };
+    new MutationObserver(label).observe($('account'), {childList: true, subtree: true, characterData: true});
+    label();
+  }
   const setAllGames = (open) => { (state.openable || []).forEach((id) => (state.openGames[id] = open)); renderWeek(); };
   $('gt-expand').addEventListener('click', () => setAllGames(true));
   $('gt-collapse').addEventListener('click', () => setAllGames(false));
