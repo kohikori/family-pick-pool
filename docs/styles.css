@@ -270,6 +270,10 @@ input[type=email], input[type=number], input[type=datetime-local], .lines-tbl se
 
 @media (max-width: 700px) {
   .wrap { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  body { padding-top: calc(env(safe-area-inset-top) + 12px); }
+  /* A solid strip behind the iPhone clock and battery, so the page doesn't scroll under them and blur */
+  body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 60; }
+  .top .eyebrow { display: none; }
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; gap: 0;
     overflow: visible; touch-action: manipulation; background: var(--surface); border-top: 1px solid var(--line); border-bottom: 0;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
