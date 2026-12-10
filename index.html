@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en" data-version="20261028b">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Pick Pool</title>
+<meta name="theme-color" content="#14201a">
+<script>
+  // Apply the saved theme before the page draws, so there's no flash.
+  try { var t = localStorage.getItem('pool-theme'); if (t === 'field' || t === 'night') document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pick Pool">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="styles.css?v=20261210a">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow">Family NFL pick pool</div>
+      <h1>Family Pick Pool</h1>
+    </div>
+    <div class="top-right">
+      <button class="acct-btn" type="button" id="acct-btn" aria-expanded="false" aria-controls="acct-panel">
+        <svg class="acct-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.4-3.2 4-4.8 7-4.8s5.6 1.6 7 4.8"/></svg>
+        <span id="acct-btn-label" class="sr-only">Account and look</span>
+      </button>
+      <div class="acct-panel" id="acct-panel">
+        <div class="account" id="account"></div>
+        <label class="theme-pick">
+          <span class="theme-label">Look</span>
+          <select id="theme" aria-label="Look">
+            <option value="auto">Auto</option>
+            <option value="field">Field</option>
+            <option value="night">Night</option>
+          </select>
+        </label>
+      </div>
+      <label class="season">
+        <span class="sr-only">Season</span>
+        <select id="season" aria-label="Season"></select>
+      </label>
+    </div>
+  </header>
+  <p class="takeaway" id="takeaway">Loading standings…</p>
+  <p class="error" id="error" hidden></p>
+
+  <nav class="tabs" role="tablist" aria-label="Pages">
+    <button class="tab" role="tab" data-tab="dashboard" aria-selected="true"><svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg><span class="tab-long">Dashboard</span><span class="tab-short" aria-hidden="true">Home</span></button>
+    <button class="tab" role="tab" data-tab="picks" aria-selected="false"><svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5.2"/></svg><span class="tab-long">My picks</span><span class="tab-short" aria-hidden="true">Picks</span></button>
+    <button class="tab" role="tab" data-tab="week" aria-selected="false"><svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4 6.5h.5M4 12h.5M4 17.5h.5"/></svg><span class="tab-long">Weekly results</span><span class="tab-short" aria-hidden="true">Results</span></button>
+    <button class="tab" role="tab" data-tab="stats" aria-selected="false"><svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-11"/><path d="M3 20h18"/></svg><span class="tab-long">Player stats</span><span class="tab-short" aria-hidden="true">Stats</span></button>
+    <button class="tab" role="tab" data-tab="lines" aria-selected="false" hidden><svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M11 17h9"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/></svg><span class="tab-long">Set lines</span><span class="tab-short" aria-hidden="true">Lines</span></button>
+  </nav>
+
+  <main>
+    <!-- ============ DASHBOARD ============ -->
+    <section id="dashboard" data-page="dashboard">
+      <div class="tiles seven">
+        <div class="tile lead"><span class="label">👑 Overall leader</span><span class="big" id="k-leader">–</span><span class="val" id="k-leader-val"></span><span class="sub" id="k-leader-sub"></span></div>
+        <div class="tile"><span class="label" id="k-week-label">🏆 Week winner</span><span class="big" id="k-week">–</span><span class="val" id="k-week-val"></span><span class="sub" id="k-week-sub"></span></div>
+        <div class="tile"><span class="label">🎯 Straight-up leader</span><span class="big" id="k-su">–</span><span class="val" id="k-su-val"></span><span class="sub" id="k-su-sub"></span></div>
+        <div class="tile"><span class="label">📊 Spread specialist</span><span class="big" id="k-ats">–</span><span class="val" id="k-ats-val"></span><span class="sub" id="k-ats-sub"></span></div>
+        <div class="tile"><span class="label">⚖️ Over/under leader</span><span class="big" id="k-ou">–</span><span class="val" id="k-ou-val"></span><span class="sub" id="k-ou-sub"></span></div>
+        <div class="tile"><span class="label" id="k-sw-label">⚡ Sweep king</span><span class="big" id="k-sw">–</span><span class="val" id="k-sw-val"></span><span class="sub" id="k-sw-sub"></span></div>
+        <div class="tile"><span class="label">📅 Most weeks won</span><span class="big" id="k-ww">–</span><span class="val" id="k-ww-val"></span><span class="sub" id="k-ww-sub"></span></div>
+      </div>
+
+      <article class="card writeup recap-card" id="dash-recap" hidden>
+        <span class="label" id="dash-recap-week">Latest recap</span>
+        <h2 id="dash-recap-title"></h2>
+        <div id="dash-recap-lede"></div>
+        <button type="button" class="linkish" id="dash-recap-more">Read the full recap →</button>
+      </article>
+
+      <div class="stack">
+        <div class="card">
+          <h2>Power rankings &amp; form guide</h2>
+          <div class="scroll"><table class="tbl" id="rank-table">
+            <thead><tr><th>Rank</th><th>Player</th><th>Points</th><th>GB</th><th>Winners</th><th>Spreads</th><th>O/U</th><th>Sweeps</th><th>Wks won</th><th>Accuracy</th><th class="form-h">Form</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <p class="note" id="scoring-note"></p>
+        </div>
+
+        <div class="card">
+          <h2>⚡ Single-week point record</h2>
+          <div class="record-wrap">
+          <div class="record">
+            <span class="label">👑 Record holder</span>
+            <span class="big" id="r1">–</span>
+            <span class="sub" id="r1-sub"></span>
+            <span class="label">🎯 Pick breakdown</span>
+            <span class="val" id="r1-break">–</span>
+            <span class="label">🥈 Next best week</span>
+            <span class="val" id="r2">–</span>
+            <span class="sub" id="r2-sub"></span>
+          </div>
+          <div class="scroll"><table class="tbl compact" id="record-table">
+            <thead><tr><th>Top weeks</th><th>Week</th><th>Points</th><th>Sweeps</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Leadership &amp; rank progression</h2>
+        <p class="note">Each player's place in the standings after every week; the stronger the color, the higher they ranked. Tap a square for that week's points.</p>
+        <div class="chart" id="race"></div>
+      </div>
+    </section>
+
+    <!-- ============ WEEKLY RESULTS ============ -->
+    <section id="week" data-page="week" hidden>
+      <div class="controls">
+        <label for="week-sel" class="label">Week</label>
+        <select id="week-sel"></select>
+        <span class="pill" id="week-status"></span>
+        <span class="note" id="week-count"></span>
+      </div>
+
+      <div class="tiles three">
+        <div class="tile lead"><span class="label" id="w-lead-label">🏆 Week leader</span><span class="big" id="w-lead">–</span><span class="val" id="w-lead-val"></span><span class="sub" id="w-lead-sub"></span></div>
+        <div class="tile"><span class="label">🥈 Runner-up</span><span class="big" id="w-second">–</span><span class="val" id="w-second-val"></span></div>
+        <div class="tile"><span class="label">🤝 Group consensus</span><span class="big" id="w-pool">–</span><span class="val" id="w-pool-val"></span><span class="sub" id="w-pool-sub"></span></div>
+      </div>
+
+      <article class="card writeup" id="writeup" hidden>
+        <h2 id="writeup-title">This week</h2>
+        <div id="writeup-body"></div>
+      </article>
+
+      <div class="card">
+        <h2>Week leaderboard</h2>
+        <div class="scroll"><table class="tbl" id="week-table">
+          <thead><tr><th>Rank</th><th>Player</th><th>Points</th><th>Winners</th><th>Spreads</th><th>O/U</th><th>Sweeps</th><th>Accuracy</th><th>Season</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <p class="note">Points: one per correct pick plus a bonus point for each game where all three picks were right.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Game results &amp; spread covers</h2>
+          <div class="gt-actions" id="gt-actions" hidden>
+            <button class="btn small" type="button" id="gt-expand">Expand all</button>
+            <button class="btn small" type="button" id="gt-collapse">Collapse all</button>
+          </div>
+        </div>
+        <div class="scroll"><table class="tbl" id="games-table">
+          <thead><tr><th>Game</th><th>Line</th><th>Total</th><th>Winner</th><th>Covered</th><th>Over/Under</th><th>Picked winner</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+
+    </section>
+
+    <!-- ============ MY PICKS ============ -->
+    <section id="picks" data-page="picks" hidden>
+      <div class="card signin" id="signin" hidden>
+        <h2>Sign in to make your picks</h2>
+        <p class="note">Enter the email you use for the pool. We'll email you a link; open it on this phone or computer and you'll stay signed in.</p>
+        <div class="signin-row">
+          <input type="email" id="signin-email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-label="Email">
+          <button class="btn primary" id="signin-send" type="button">Email me a sign-in link</button>
+        </div>
+        <p class="msg" id="signin-msg" role="status"></p>
+        <div class="signin-code" id="signin-code" hidden>
+          <p class="note">Using the app saved on your home screen? The email also has a code. Type it here instead of tapping the link.</p>
+          <div class="signin-row">
+            <input type="text" id="signin-token" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from the email" aria-label="Code from the email">
+            <button class="btn" id="signin-verify" type="button">Sign in with code</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" id="not-linked" hidden>
+        <h2>Almost there</h2>
+        <p id="not-linked-msg"></p>
+      </div>
+      <div id="picks-app" hidden>
+        <div class="controls picks-controls">
+          <label for="pk-week" class="label">Week</label>
+          <select id="pk-week"></select>
+          <span class="admin-for" id="pk-for-wrap" hidden>
+            <label for="pk-for" class="label">Picking for</label>
+            <select id="pk-for"></select>
+          </span>
+          <span class="note" id="pk-progress"></span>
+        </div>
+        <p class="note warn" id="pk-for-note" hidden>You're entering picks for someone else. Anything you save here replaces their pick for that game.</p>
+        <div id="pk-games" class="games"></div>
+      </div>
+    </section>
+
+    <!-- ============ SET LINES (line-setters) ============ -->
+    <section id="lines" data-page="lines" hidden>
+      <div class="controls">
+        <label for="ln-week" class="label">Week</label>
+        <select id="ln-week"></select>
+        <button class="btn" type="button" id="ln-espn">Load schedule from ESPN</button>
+        <button class="btn" type="button" id="ln-scores">Get final scores from ESPN</button>
+        <button class="btn" type="button" id="ln-kick">Edit kickoff times</button>
+      </div>
+      <p class="msg" id="ln-msg" role="status"></p>
+      <div class="card">
+        <h2>Games, lines and scores</h2>
+        <p class="note">Set the favorite, the spread (points the favorite gives) and the total. Every box saves as you go; players can pick a game once all three are set. A line freezes once anyone has picked that game. Score boxes open at each game's kickoff; enter final scores when games end; covers and over/unders are worked out automatically.</p>
+        <div class="scroll"><table class="tbl lines-tbl" id="ln-table">
+          <thead><tr><th>Game</th><th>Kickoff (your time)</th><th>Favorite</th><th>Spread</th><th>Total</th><th>Away score</th><th>Home score</th><th>Status</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <h2>Add a game</h2>
+        <div class="add-row">
+          <label>Away <select id="ln-add-away"></select></label>
+          <label>Home <select id="ln-add-home"></select></label>
+          <label>Kickoff <input type="datetime-local" id="ln-add-kick"></label>
+          <button class="btn primary" type="button" id="ln-add">Add game</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PLAYER STATS ============ -->
+    <section id="stats" data-page="stats" hidden>
+      <div class="card">
+        <h2>Season habits</h2>
+        <p class="note">Upset picks: picking the underdog to win outright. Laying 7+: taking a favorite of 7 or more points against the spread. Solo spread picks: spread picks nobody else made.</p>
+        <div class="scroll"><table class="tbl" id="habits-table">
+          <thead><tr><th>Player</th><th>Winners</th><th>Spreads</th><th>O/U</th><th>Upset picks</th><th>Laying 7+</th><th>Picks the over</th><th>Solo spread picks</th><th>Best week</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">Standings are calculated from each game's picks and results. <span id="install-hint"></span></footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+<script src="config.js?v=20261210a"></script>
+<script src="scoring.js?v=20261210a"></script>
+<script src="app.js?v=20261210a"></script>
+<script src="extras.js?v=20261210a"></script>
+<script src="picks.js?v=20261210a"></script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  (function () {
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const hint = document.getElementById('install-hint');
+    if (hint && !standalone) hint.textContent = ios ? 'Tip: tap Share, then “Add to Home Screen” to keep this on your phone.' : 'Tip: use your browser menu’s “Install app” or “Add to Home screen” to keep this on your phone.';
+  })();
+</script>
+</body>
+</html>
