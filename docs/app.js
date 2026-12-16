@@ -432,82 +432,71 @@
       if (state.tab === 'dashboard' && state.rows.length) drawRace();
     });
   }
+  // Leadership: one row per player, one square per week showing that week's rank.
+  // Stronger color = higher. Squares never shrink below a readable size; the weeks scroll sideways instead.
   function drawRace() {
     const box = $('race');
     box.replaceChildren();
     const players = state.seasonPlayers;
     const hist = S.rankHistory(state.wk, players);
     if (!hist.length) return;
-    const n = players.length;
-    const W = Math.max(300, box.clientWidth), H = Math.max(240, 46 * n + 40);
-    const NS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', '100%'); svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'Standings rank of each player after every week');
-    box.append(svg);
-    const mk = (tag, attrs, text, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; (parent || svg).append(e); return e; };
-    const last = hist[hist.length - 1];
+    const n = players.length, last = hist[hist.length - 1];
     const ordinal = (k) => k + (k % 10 === 1 && k !== 11 ? 'st' : k % 10 === 2 && k !== 12 ? 'nd' : k % 10 === 3 && k !== 13 ? 'rd' : 'th');
-    const probe = mk('text', {class: 'endlab'}, '');
-    const tw = (t) => { probe.textContent = t; return probe.getComputedTextLength(); };
-    const endText = (p) => p + ' ' + last.ranks[p].cum;
-    const mL = tw('6th') + 14, mR = Math.max(...players.map((p) => tw(endText(p)))) + 22, mT = 16, mB = 28;
-    probe.remove();
-    const x = (k) => mL + (hist.length === 1 ? (W - mL - mR) / 2 : (k / (hist.length - 1)) * (W - mL - mR));
-    const y = (rank) => mT + ((rank - 1) / Math.max(1, n - 1)) * (H - mT - mB);
-    for (let r = 1; r <= n; r++) {
-      mk('line', {x1: mL, x2: W - mR, y1: y(r), y2: y(r), class: 'grid'});
-      mk('text', {x: mL - 10, y: y(r) + 4, 'text-anchor': 'end', class: 'axis'}, ordinal(r));
-    }
-    const every = Math.ceil(hist.length / Math.max(2, Math.floor((W - mL - mR) / 46)));
-    hist.forEach((h, k) => { if (k % every === 0 || k === hist.length - 1) mk('text', {x: x(k), y: H - 6, 'text-anchor': 'middle', class: 'axis'}, h.week > 18 ? h.label.split(' ')[0] : 'Wk ' + h.week); });
-    // lines: leader drawn last so it sits on top
-    const order = players.slice().sort((a, b) => last.ranks[b].rank - last.ranks[a].rank);
-    const groups = {};
-    order.forEach((p) => {
-      const i = players.indexOf(p), col = COLORS[i % COLORS.length];
-      const g = mk('g', {class: 'bump', 'data-p': p});
-      groups[p] = g;
-      const pts = hist.map((h, k) => [x(k), y(h.ranks[p].rank)]);
-      mk('path', {d: 'M' + pts.map((q) => q.join(',')).join('L'), fill: 'none', stroke: col, 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}, null, g);
-      pts.forEach(([cx, cy]) => mk('circle', {cx, cy, r: 4.5, fill: col, class: 'bump-dot'}, null, g));
-    });
-    // end labels, nudged apart when players are tied on rank
-    const ends = players.map((p) => ({p, i: players.indexOf(p), y: y(last.ranks[p].rank), rank: last.ranks[p].rank})).sort((a, b) => a.y - b.y || a.p.localeCompare(b.p));
-    for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 15) ends[k].y = ends[k - 1].y + 15;
-    ends.forEach((e) => {
-      const t = mk('text', {x: x(hist.length - 1) + 12, y: e.y + 4, class: 'endlab'}, endText(e.p));
-      t.style.fill = COLORS[e.i % COLORS.length];
-      t.style.fontWeight = '600';
-    });
-    // hover: highlight a player's line, show the week's order
+    const wkLabel = (h) => {
+      if (h.week <= 18) return String(h.week);
+      const l = String(h.label || '');
+      return /wild/i.test(l) ? 'WC' : /div/i.test(l) ? 'DIV' : /conf/i.test(l) ? 'CONF' : /super/i.test(l) ? 'SB' : 'P' + (h.week - 18);
+    };
+    const order = players.slice().sort((a, b) => last.ranks[a].rank - last.ranks[b].rank || a.localeCompare(b));
+    const shade = (r) => (n <= 1 ? 100 : Math.round(100 - ((r - 1) / (n - 1)) * 86));
+
+    const scroll = el('div', null, 'rg-scroll');
+    const grid = el('div', null, 'rg');
+    grid.style.gridTemplateColumns = `var(--rg-name) repeat(${hist.length}, minmax(26px, 1fr))`;
+    grid.setAttribute('role', 'table'); grid.setAttribute('aria-label', 'Standings rank of each player after every week');
+    const head = el('div', 'Week', 'rg-name rg-head'); head.setAttribute('role', 'columnheader'); grid.append(head);
+    hist.forEach((h) => { const c = el('div', wkLabel(h), 'rg-head'); c.setAttribute('role', 'columnheader'); grid.append(c); });
     const tip = $('tip');
-    const rule = mk('line', {y1: mT - 8, y2: H - mB + 4, class: 'rule', opacity: 0});
-    const hit = mk('rect', {x: mL - 16, y: 0, width: W - mL - mR + 32, height: H, fill: 'transparent'});
-    const show = (ev) => {
-      const r = svg.getBoundingClientRect();
-      const mx = ((ev.clientX - r.left) / r.width) * W, my = ((ev.clientY - r.top) / r.height) * H;
-      let k = 0; hist.forEach((_, j) => { if (Math.abs(x(j) - mx) < Math.abs(x(k) - mx)) k = j; });
+    const showTip = (k, p, ev) => {
       const h = hist[k];
-      const near = players.reduce((b, p) => (Math.abs(y(h.ranks[p].rank) - my) < Math.abs(y(h.ranks[b].rank) - my) ? p : b), players[0]);
-      players.forEach((p) => groups[p].setAttribute('opacity', p === near ? 1 : 0.25));
-      rule.setAttribute('x1', x(k)); rule.setAttribute('x2', x(k)); rule.setAttribute('opacity', 1);
       const sorted = players.slice().sort((a, b) => h.ranks[a].rank - h.ranks[b].rank || a.localeCompare(b));
       const top = h.ranks[sorted[0]].cum;
-      tip.replaceChildren(el('div', 'After ' + h.label, 'tip-h'), ...sorted.map((p) => {
-        const d = el('div'); const sw = el('span', null, 'sw'); sw.style.background = COLORS[players.indexOf(p) % COLORS.length];
-        const q = h.ranks[p];
-        d.append(sw, document.createTextNode(ordinal(q.rank) + '  ' + p + '  ' + q.cum + (q.cum < top ? ' (−' + (top - q.cum) + ')' : '') + '  +' + q.points + ' this wk'));
-        if (p === near) d.style.fontWeight = '700';
+      tip.replaceChildren(el('div', 'After ' + h.label, 'tip-h'), ...sorted.map((q) => {
+        const d = el('div'); const r = h.ranks[q];
+        d.textContent = ordinal(r.rank) + '  ' + q + '  ' + r.cum + (r.cum < top ? ' (−' + (top - r.cum) + ')' : '') + '  +' + r.points + ' this wk';
+        if (q === p) d.style.fontWeight = '700';
         return d;
       }));
       tip.hidden = false;
       tip.style.left = Math.max(8, Math.min(window.innerWidth - tip.offsetWidth - 8, ev.clientX + 14)) + 'px';
-      tip.style.top = (ev.clientY + 14) + 'px';
+      tip.style.top = Math.max(8, Math.min(window.innerHeight - tip.offsetHeight - 90, ev.clientY + 14)) + 'px';
     };
-    hit.addEventListener('pointermove', show);
-    hit.addEventListener('pointerdown', show);
-    hit.addEventListener('pointerleave', () => { tip.hidden = true; rule.setAttribute('opacity', 0); players.forEach((p) => groups[p].setAttribute('opacity', 1)); });
+    order.forEach((p) => {
+      const name = el('div', null, 'rg-name'); name.setAttribute('role', 'rowheader');
+      name.append(el('b', p), el('span', String(last.ranks[p].cum), 'rg-pts'));
+      grid.append(name);
+      hist.forEach((h, k) => {
+        const r = h.ranks[p].rank;
+        const c = el('div', String(r), 'rg-cell' + (shade(r) >= 55 ? ' rg-on' : r === n ? ' last' : ''));
+        c.setAttribute('role', 'cell');
+        c.setAttribute('aria-label', `${p}, ${ordinal(r)} after ${h.label}`);
+        c.style.background = `color-mix(in oklab, var(--accent) ${shade(r)}%, var(--surface))`;
+        c.addEventListener('pointerenter', (ev) => showTip(k, p, ev));
+        c.addEventListener('pointerdown', (ev) => showTip(k, p, ev));
+        c.addEventListener('pointerleave', () => { tip.hidden = true; });
+        grid.append(c);
+      });
+    });
+    scroll.append(grid);
+    scroll.addEventListener('scroll', () => { tip.hidden = true; }, {passive: true});
+    // Key: 1st … last
+    const key = el('div', null, 'rg-key');
+    for (let r = 1; r <= n; r++) { const k = el('span'); const sw = el('span', null, 'rg-sw'); sw.style.background = `color-mix(in oklab, var(--accent) ${shade(r)}%, var(--surface))`; k.append(sw, document.createTextNode(ordinal(r))); key.append(k); }
+    // Weeks spent in 1st (ties count)
+    const firsts = players.map((p) => [p, hist.filter((h) => h.ranks[p].rank === 1).length]).filter(([, c]) => c).sort((a, b) => b[1] - a[1]);
+    const sum = el('p', firsts.length ? 'Weeks in 1st: ' + firsts.map(([p, c]) => p + ' ' + c).join(' · ') : '', 'note rg-sum');
+    box.append(scroll, key, sum);
+    scroll.scrollLeft = scroll.scrollWidth;   // newest weeks in view
   }
 
   // ---------- tabs ----------

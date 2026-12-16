@@ -270,7 +270,7 @@ input[type=email], input[type=number], input[type=datetime-local], .lines-tbl se
 
 @media (max-width: 700px) {
   .wrap { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-  body { padding-top: calc(env(safe-area-inset-top) + 12px); }
+  body { padding-top: calc(env(safe-area-inset-top) + 40px); }
   /* A solid strip behind the iPhone clock and battery, so the page doesn't scroll under them and blur */
   body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 60; }
   .top .eyebrow { display: none; }
@@ -299,3 +299,19 @@ input[type=email], input[type=number], input[type=datetime-local], .lines-tbl se
   .acct-panel .theme-pick { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .acct-panel .theme-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; font: 500 .72rem var(--f-data); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 }
+
+/* ---- Leadership rank grid ---- */
+.rg-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; padding-bottom: 4px; }
+.rg { --rg-name: 70px; display: grid; gap: 4px 3px; align-items: center; min-width: min-content; }
+.rg-head { font: 500 .7rem var(--f-data); color: var(--muted); text-align: center; }
+.rg-name { position: sticky; left: 0; z-index: 1; background: var(--surface); display: flex; flex-direction: column; line-height: 1.15; padding-right: 6px; text-align: left; }
+.rg-head.rg-name { flex-direction: row; text-align: left; }
+.rg-name b { font-size: .88rem; white-space: nowrap; }
+.rg-pts { font: 500 .72rem var(--f-data); color: var(--muted); }
+.rg-cell { height: 28px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font: 600 .74rem var(--f-data); color: var(--ink); cursor: default; user-select: none; }
+.rg-cell.rg-on { color: var(--surface); }
+.rg-cell.last { color: var(--muted); }
+.rg-key { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; font: 500 .72rem var(--f-data); color: var(--ink-2); }
+.rg-key > span { display: inline-flex; align-items: center; gap: 5px; }
+.rg-sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.rg-sum { margin: 8px 0 0; }
